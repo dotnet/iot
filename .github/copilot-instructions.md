@@ -56,7 +56,7 @@ cd test-project
 - **`tools/`** - Build tools, Arduino C# compiler, code generators
 
 ### Important Files
-- **`global.json`** - Specifies required .NET SDK version (8.0.300)
+- **`global.json`** - Specifies required .NET SDK version (10.0.204)
 - **`build.sh`/`Build.cmd`** - Main build scripts using Microsoft Arcade SDK
 - **`azure-pipelines.yml`** - Official CI/CD pipeline configuration
 - **`Directory.Build.props`** - Shared MSBuild properties and package references
