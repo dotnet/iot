@@ -48,6 +48,8 @@ namespace Iot.Device.Nmea0183.Sentences
         public SeatalkNgPilotStatus(AutopilotStatus status)
         {
             _manufacturerAndIndustry = ManufacturerRaymarine;
+            Manufacturer = ManufacturerCode.Raymarine;
+            Industry = IndustryCode.Marine;
             PilotStatus = status;
             Valid = true;
         }

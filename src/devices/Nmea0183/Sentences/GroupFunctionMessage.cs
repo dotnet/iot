@@ -115,9 +115,9 @@ namespace Iot.Device.Nmea0183.Sentences
             var fieldDesc = Nmea2000Declarations.GetByPgn(Pgn)?.FieldDeclarations;
             if (fieldDesc != null)
             {
-                List<FieldDeclaration> actualValues =
-                    new List<FieldDeclaration>(
-                        fieldDesc);
+                List<FieldDeclaration> actualValues = fieldDesc
+                    .Select(p => p with { Value = null, ParameterError = null })
+                    .ToList();
 
                 for (int i = 0; i < NumberOfArguments; i++)
                 {
@@ -296,16 +296,14 @@ namespace Iot.Device.Nmea0183.Sentences
                             "Problem: Ack message has a different number of arguments than values");
                     }
 
-                    foreach (var p in Parameters.Where(x => x.Value != null))
+                    var argumentErrors = Parameters.Where(x => x.Value != null).ToArray();
+                    for (int i = 0; i < argumentErrors.Length; i += 2)
                     {
-                        if (p.ParameterError.HasValue)
-                        {
-                            sb.Append(p.ParameterError!.Value.ToString("X1", CultureInfo.InvariantCulture));
-                        }
-                        else
-                        {
-                            sb.Append('0');
-                        }
+                        int low = argumentErrors[i].ParameterError.GetValueOrDefault() & 0xF;
+                        int high = i + 1 < argumentErrors.Length
+                            ? argumentErrors[i + 1].ParameterError.GetValueOrDefault() & 0xF
+                            : 0xF;
+                        sb.Append(WriteByteToHex((byte)(low | (high << 4))));
                     }
                 }
 
@@ -314,10 +312,10 @@ namespace Iot.Device.Nmea0183.Sentences
             else if (Function == GroupFunction.Request)
             {
                 sb.Append(TransmissionInterval.HasValue
-                    ? TransmissionInterval.Value.Milliseconds.ToString("X8", CultureInfo.InvariantCulture)
+                    ? WriteUInt32ToHex((uint)Math.Round(TransmissionInterval.Value.TotalMilliseconds))
                     : "FFFFFFFF");
                 sb.Append(TransmissionOffset.HasValue
-                    ? TransmissionOffset.Value.Milliseconds.ToString("X4", CultureInfo.InvariantCulture)
+                    ? WriteUshortToHex((ushort)Math.Round(TransmissionOffset.Value.TotalMilliseconds))
                     : "FFFF");
                 sb.Append(NumberOfArguments.ToString("X2", CultureInfo.InvariantCulture));
                 // Assuming NumberOfArguments matches the number of filled parameters
@@ -326,7 +324,10 @@ namespace Iot.Device.Nmea0183.Sentences
                     if (p.Value.HasValue)
                     {
                         sb.Append(p.FieldNumber.ToString("X2", CultureInfo.InvariantCulture));
-                        sb.Append(p.Value.Value.ToString($"X{p.FieldSize * 2}", CultureInfo.InvariantCulture));
+                        for (int i = 0; i < p.FieldSize; i++)
+                        {
+                            sb.Append(WriteByteToHex((byte)((uint)p.Value.Value >> (8 * i))));
+                        }
                     }
                 }
 

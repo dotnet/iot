@@ -78,6 +78,10 @@ namespace Iot.Device.Nmea0183
             [NotNullWhen(true)]out Nmea2000PackedMessage? nmea2000PackedMessage)
         {
             msgid &= 0x1FFFF;
+            if ((msgid & 0xFF00) < 0xF000)
+            {
+                msgid &= 0x1FF00;
+            }
             if ((msgid & 0x1FF00) == GroupFunctionMessage.HexId)
             {
                 nmea2000PackedMessage = new GroupFunctionMessage(sentence, time);

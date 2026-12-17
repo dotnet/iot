@@ -147,7 +147,7 @@ namespace Iot.Device.Nmea0183.Sentences
 
                 if ((s & 0x40) != 0)
                 {
-                    _switches[4] = SwitchStatus.On;
+                    _switches[3] = SwitchStatus.On;
                 }
             }
 

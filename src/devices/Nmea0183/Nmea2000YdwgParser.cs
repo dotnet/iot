@@ -131,7 +131,7 @@ namespace Iot.Device.Nmea0183
                     if (declaration.FastPacket && bytes.Length > 0)
                     {
                         // If this is the first part of a multipart sequence, start the merger
-                        if ((bytes[0] & 0xF) == 0)
+                        if ((bytes[0] & 0x1F) == 0)
                         {
                             // In this dictionary, the key is deliberately including the source, since
                             // there could be two fast packet messages with the same pgn from two different sources

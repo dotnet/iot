@@ -238,16 +238,8 @@ namespace Iot.Device.Tests.Seatalk1
             }).Returns(true);
 
             _testee.TurnBy(Angle.FromDegrees(12), TurnDirection.TurnToPort, _tokenSource.Token);
-            int i = 100;
-            while (i-- > 0)
-            {
-                if (_testee.IsTurning == false)
-                {
-                    break;
-                }
-            }
-
-            Assert.NotEqual(0, i);
+            Assert.True(SpinWait.SpinUntil(() => !_testee.IsTurning, TimeSpan.FromSeconds(10)));
+            Assert.Equal(3, indexOfCommand);
         }
 
         [Fact]

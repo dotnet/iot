@@ -60,7 +60,7 @@ namespace Iot.Device.Nmea0183.Sentences
             IEnumerator<string> field = fields.GetEnumerator();
 
             // Parse common header fields (PGN, timestamp, source)
-            ParseCommonFields(field, isAddressedMessage: false);
+            ParseCommonFields(field, isAddressedMessage: true);
 
             // Parse the data payload
             string data = ReadString(field);

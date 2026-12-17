@@ -467,7 +467,7 @@ namespace Iot.Device.Nmea0183.Sentences
         public override string ToNmeaParameterList()
         {
             uint id = Identifier;
-            if (DestinationAddress != 0xFF && PgnDeclaration != null && PgnDeclaration.IsAddressed)
+            if (PgnDeclaration != null && PgnDeclaration.IsAddressed)
             {
                 id = id | DestinationAddress;
             }
