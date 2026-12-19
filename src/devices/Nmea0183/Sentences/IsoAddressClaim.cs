@@ -76,7 +76,7 @@ namespace Iot.Device.Nmea0183.Sentences
         public string ClassDescription => Nmea2000DeviceInformation.GetClassDescription(DeviceClass);
 
         /// <inheritdoc/>
-        public override bool ReplacesOlderInstance => true;
+        public override bool ReplacesOlderInstance => false;
 
         /// <summary>
         /// Constructs a new ISO Address Claim message
@@ -148,7 +148,7 @@ namespace Iot.Device.Nmea0183.Sentences
             IEnumerator<string> field = fields.GetEnumerator();
 
             // Parse common header fields (PGN, timestamp, source)
-            ParseCommonFields(field, isAddressedMessage: false);
+            ParseCommonFields(field, isAddressedMessage: true);
 
             // Parse the data payload (8 bytes for NAME field)
             string data = ReadString(field);

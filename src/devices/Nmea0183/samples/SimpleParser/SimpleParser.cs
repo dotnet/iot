@@ -387,12 +387,9 @@ namespace Iot.Device.Nmea0183.Samples
                     Console.WriteLine($"Someone is requesting the following value: Proprietary ID {prop} and Command {command}");
                     if (prop == 108 && command == 38)
                     {
-                        SeatalkNgPilotConfigurationValue value = new SeatalkNgPilotConfigurationValue()
+                        SeatalkNgPilotConfigurationValue value = new SeatalkNgPilotConfigurationValue(false, gf.MessageSource)
                         {
-                            Command = 38,
-                            ProprietaryId = 108,
                             DateTime = DateTimeOffset.UtcNow,
-                            Value = false,
                         };
 
                         parser.SendSentence(value);

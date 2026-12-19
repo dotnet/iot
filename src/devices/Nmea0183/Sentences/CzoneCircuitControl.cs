@@ -125,6 +125,12 @@ namespace Iot.Device.Nmea0183.Sentences
                 Industry = industry;
             }
 
+            if (Manufacturer != ManufacturerCode.BepMarine2 && Industry != IndustryCode.Marine)
+            {
+                Valid = false;
+                return;
+            }
+
             if (ReadUshortFromHexString(data, 4, out var rawChannel))
             {
                 _rawChannel = rawChannel;

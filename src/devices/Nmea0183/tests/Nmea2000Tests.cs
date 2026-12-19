@@ -439,15 +439,36 @@ namespace Iot.Device.Nmea0183.Tests
         [Fact]
         public void SeatalkNgConfigurationReply()
         {
-            var msg = new SeatalkNgPilotConfigurationValue()
+            var msg = new SeatalkNgPilotConfigurationValue(true, 0x55)
             {
-                Command = 38, ProprietaryId = 108, MessageSource = 0,
-                Value = true,
+                MessageSource = 2,
             };
 
             Assert.NotEmpty(msg.PgnDeclaration!.FieldDeclarations);
-            Assert.Equal("$PCDIN,01EF00,00000000,00,3B9F6C260001000000*2C", msg.ToNmeaMessage());
+            Assert.Equal("$PCDIN,01EF55,00000000,02,3B9F6C260001000000*2E", msg.ToNmeaMessage());
             Assert.True(msg.PgnDeclaration.FastPacket);
+            Assert.True(msg.PgnDeclaration.IsAddressed);
+
+            var inSentence = TalkerSentence.FromSentenceString(msg.ToNmeaMessage(), out var error);
+            Assert.Equal(NmeaError.None, error);
+            Assert.NotNull(inSentence);
+            DateTimeOffset lastPacketTime = new DateTimeOffset();
+            var decoded = inSentence!.TryGetTypedValue(ref lastPacketTime);
+            Assert.NotNull(decoded);
+            Assert.IsType<SeatalkNgPilotConfigurationValue>(decoded);
+            Assert.Equal(0x55, ((SeatalkNgPilotConfigurationValue)decoded).DestinationAddress);
+        }
+
+        [Fact]
+        public void SeatalkNgConfigurationReplyIsNotSelectedWhenWrongProprietaryId()
+        {
+            var inSentence = TalkerSentence.FromSentenceString("$PCDIN,01EF55,00000000,02,3B9F0C260001000000", out var error);
+            Assert.Equal(NmeaError.None, error);
+            Assert.NotNull(inSentence);
+            DateTimeOffset lastPacketTime = new DateTimeOffset();
+            var decoded = inSentence!.TryGetTypedValue(ref lastPacketTime);
+            Assert.NotNull(decoded);
+            Assert.IsType<RawSentence>(decoded);
         }
 
         [Theory]

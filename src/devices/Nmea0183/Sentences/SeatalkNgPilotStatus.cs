@@ -85,6 +85,12 @@ namespace Iot.Device.Nmea0183.Sentences
                 Industry = industryCode;
             }
 
+            if (Manufacturer != ManufacturerCode.Raymarine && Industry != IndustryCode.Marine)
+            {
+                Valid = false;
+                return;
+            }
+
             if (ReadUshortFromHexString(data, 4, out ushort status))
             {
                 PilotStatus = AutopilotStatusFromNumber(status);

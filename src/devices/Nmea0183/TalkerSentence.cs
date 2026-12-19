@@ -75,13 +75,14 @@ namespace Iot.Device.Nmea0183
         }
 
         private static bool GetKnownNmea2000Sentence(int msgid, TalkerSentence sentence, DateTimeOffset time,
-            [NotNullWhen(true)]out Nmea2000PackedMessage? nmea2000PackedMessage)
+            [NotNullWhen(true)] out Nmea2000PackedMessage? nmea2000PackedMessage)
         {
             msgid &= 0x1FFFF;
             if ((msgid & 0xFF00) < 0xF000)
             {
                 msgid &= 0x1FF00;
             }
+
             if ((msgid & 0x1FF00) == GroupFunctionMessage.HexId)
             {
                 nmea2000PackedMessage = new GroupFunctionMessage(sentence, time);
@@ -111,27 +112,74 @@ namespace Iot.Device.Nmea0183
                     return true;
                 case SeatalkNgPilotLockedHeading.HexId:
                     nmea2000PackedMessage = new SeatalkNgPilotLockedHeading(sentence, time);
+                    if (nmea2000PackedMessage.Valid == false)
+                    {
+                        nmea2000PackedMessage = null;
+                        return false;
+                    }
+
                     return true;
                 case SeatalkNgPilotHeading.HexId:
                     nmea2000PackedMessage = new SeatalkNgPilotHeading(sentence, time);
+                    if (nmea2000PackedMessage.Valid == false)
+                    {
+                        nmea2000PackedMessage = null;
+                        return false;
+                    }
+
                     return true;
                 case SeatalkNgPilotStatus.HexId:
                     nmea2000PackedMessage = new SeatalkNgPilotStatus(sentence, time);
+                    if (nmea2000PackedMessage.Valid == false)
+                    {
+                        nmea2000PackedMessage = null;
+                        return false;
+                    }
+
                     return true;
-                case SeatalkNgPilotConfigurationValue.HexId:
-                    nmea2000PackedMessage = new SeatalkNgPilotConfigurationValue(sentence, time);
-                    return true;
+                case 0x1EF00: // Proprietary addressed messages
+                    {
+                        nmea2000PackedMessage = new SeatalkNgPilotConfigurationValue(sentence, time);
+                        if (nmea2000PackedMessage.Valid == false)
+                        {
+                            nmea2000PackedMessage = null;
+                            return false;
+                        }
+
+                        // TODO: If we want to support other proprietary messages, we need to check with other message types of PGN 0x1EF00,
+                        // and check the manufacturer/industry bytes. For now, we only support SeatalkNgPilotConfigurationValue
+                        return true;
+                    }
+
                 case Rudder.HexId:
                     nmea2000PackedMessage = new Rudder(sentence, time);
                     return true;
                 case CzoneCircuitControl.HexId:
                     nmea2000PackedMessage = new CzoneCircuitControl(sentence, time);
+                    if (nmea2000PackedMessage.Valid == false)
+                    {
+                        nmea2000PackedMessage = null;
+                        return false;
+                    }
+
                     return true;
                 case CzoneModuleAnnounce.HexId:
                     nmea2000PackedMessage = new CzoneModuleAnnounce(sentence, time);
+                    if (nmea2000PackedMessage.Valid == false)
+                    {
+                        nmea2000PackedMessage = null;
+                        return false;
+                    }
+
                     return true;
                 case CzoneChannelState.HexId:
                     nmea2000PackedMessage = new CzoneChannelState(sentence, time);
+                    if (nmea2000PackedMessage.Valid == false)
+                    {
+                        nmea2000PackedMessage = null;
+                        return false;
+                    }
+
                     return true;
                 case CzoneCircuitStatus.HexId:
                     nmea2000PackedMessage = new CzoneCircuitStatus(sentence, time);

@@ -18,7 +18,15 @@ namespace Iot.Device.Nmea0183.Sentences
         /// </summary>
         public const int HexId = 0x1EF00;
 
-        private uint _manufacturerAndIndustry;
+        public ManufacturerCode Manufacturer
+        {
+            get;
+        }
+
+        public IndustryCode Industry
+        {
+            get;
+        }
 
         /// <summary>
         /// Supported values:
@@ -27,7 +35,6 @@ namespace Iot.Device.Nmea0183.Sentences
         public uint ProprietaryId
         {
             get;
-            set;
         }
 
         /// <summary>
@@ -37,13 +44,12 @@ namespace Iot.Device.Nmea0183.Sentences
         public uint Command
         {
             get;
-            set;
         }
 
         public object? Value
         {
             get;
-            set;
+            init;
         }
 
         public override uint Identifier => HexId;
@@ -53,9 +59,14 @@ namespace Iot.Device.Nmea0183.Sentences
             return $"SeatalkNg Proprietary stuff: {ProprietaryId} {Command} {Value}";
         }
 
-        public SeatalkNgPilotConfigurationValue()
+        public SeatalkNgPilotConfigurationValue(bool value, byte destinationAddress)
         {
-            _manufacturerAndIndustry = ManufacturerRaymarine;
+            Manufacturer = ManufacturerCode.Raymarine;
+            Industry = IndustryCode.Marine;
+            ProprietaryId = 108;
+            Command = 38;
+            Value = value;
+            DestinationAddress = destinationAddress;
             Valid = true;
         }
 
@@ -75,18 +86,22 @@ namespace Iot.Device.Nmea0183.Sentences
         /// <param name="talkerId">The source talker id</param>
         /// <param name="fields">The parameters</param>
         /// <param name="time">The current time</param>
-        public SeatalkNgPilotConfigurationValue(TalkerId talkerId, IEnumerable<string> fields, DateTimeOffset time)
+        private SeatalkNgPilotConfigurationValue(TalkerId talkerId, IEnumerable<string> fields, DateTimeOffset time)
             : base(talkerId, Id, time)
         {
+            Manufacturer = ManufacturerCode.Raymarine;
+            Industry = IndustryCode.Marine;
+
             IEnumerator<string> field = fields.GetEnumerator();
 
-            ParseCommonFields(field);
+            ParseCommonFields(field, true);
 
             string data = ReadString(field);
 
-            if (ReadUshortFromHexString(data, 0, out ushort manf))
+            if (ReadManufacturerAndIndustryFromHexString(data, 0, out ManufacturerCode manf, out IndustryCode ind))
             {
-                _manufacturerAndIndustry = manf;
+                Manufacturer = manf;
+                Industry = ind;
             }
 
             if (ReadByteFromHexString(data, 4, out byte proprietaryId))
@@ -107,6 +122,27 @@ namespace Iot.Device.Nmea0183.Sentences
                 Command = 0;
             }
 
+            if (ProprietaryId != 108 || Command != 38 || Manufacturer != ManufacturerCode.Raymarine || Industry != IndustryCode.Marine)
+            {
+                // Not the message we expect
+                // Throwing an exception here could be very expensive if we are scanning for a specific message, so just mark it as invalid and use this
+                // flag to indicate that we don't know how to decode it. The caller can then check the other fields to see if they match what they are looking for.
+                Valid = false;
+                return;
+            }
+
+            if (ReadByteFromHexString(data, 8, out byte value1) && ReadByteFromHexString(data, 10, out byte value2))
+            {
+                if (value1 == 0 && value2 == 1)
+                {
+                    Value = true;
+                }
+                else if (value1 == 0 && value2 == 0)
+                {
+                    Value = false;
+                }
+            }
+
             // Can't currently read the value
             Valid = true;
         }
@@ -116,7 +152,7 @@ namespace Iot.Device.Nmea0183.Sentences
 
         public override string ToNmeaParameterList()
         {
-            string manufacturer = _manufacturerAndIndustry.ToString("X4", CultureInfo.InvariantCulture);
+            string manufacturer = WriteManufacturerAndIndustryToHex(Manufacturer, Industry);
 
             string data = ProprietaryId.ToString("X2", CultureInfo.InvariantCulture);
             data += Command.ToString("X2", CultureInfo.InvariantCulture);
@@ -130,7 +166,6 @@ namespace Iot.Device.Nmea0183.Sentences
                 data += "0000000000";
             }
 
-            // Byte 7 must be 0x07, or a Raymarine Chart plotter won't recognize it
             return base.ToNmeaParameterList() + manufacturer + data;
         }
     }

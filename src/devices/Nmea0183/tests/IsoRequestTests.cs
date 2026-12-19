@@ -63,7 +63,7 @@ namespace Iot.Device.Nmea0183.Tests
             // PGN 59904 = 0xEA00, with destination 0x42 = 0xEA42
             // Format: $PCDIN,<PGN>,<timestamp>,<source>,<length>,<data>
             // Data for PGN 126992 (0x01F010): Little-endian = 10 F0 01
-            string sentence = "$PCDIN,0EA00,12345678,99,10F001";
+            string sentence = "$PCDIN,0EA02,12345678,99,10F001";
 
             var parsed = TalkerSentence.FromSentenceString(sentence, out var error);
             Assert.Equal(NmeaError.None, error);
@@ -75,7 +75,7 @@ namespace Iot.Device.Nmea0183.Tests
             Assert.True(request.Valid);
             Assert.Equal(126992u, request.RequestedPgn);
             Assert.Equal(0x99, request.MessageSource);
-            Assert.Equal(0xFF, request.DestinationAddress);
+            Assert.Equal(0x2, request.DestinationAddress);
             Assert.Equal(0xEA00u, request.Identifier);
         }
 
@@ -85,11 +85,12 @@ namespace Iot.Device.Nmea0183.Tests
             // Request PGN 127250 (0x01F112) = little-endian: 12 F1 01
             var request = new IsoRequest(127250);
             request.MessageSource = 0x10;
+            request.DestinationAddress = 0x13;
 
             string parameters = request.ToNmeaParameterList();
 
             // Expected: 0EA00 (PGN with destination),00000000 (timestamp),10 (source),12F101 (data)
-            Assert.Contains("0EA00", parameters);
+            Assert.Contains("0EA13", parameters);
             Assert.Contains("00000000", parameters);
             Assert.Contains("10", parameters);
             Assert.Contains("12F101", parameters);
@@ -121,7 +122,7 @@ namespace Iot.Device.Nmea0183.Tests
             request.DestinationAddress = 0xFF;
 
             string nmeaMessage = request.ToNmeaMessage();
-            Assert.Contains("0EA00", nmeaMessage);
+            Assert.Contains("0EAFF", nmeaMessage);
 
             // Parse back and verify
             var parsed = TalkerSentence.FromSentenceString(nmeaMessage, out var error);

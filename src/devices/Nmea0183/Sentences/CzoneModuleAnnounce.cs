@@ -22,6 +22,22 @@ namespace Iot.Device.Nmea0183.Sentences
         /// </summary>
         public uint SerialNumber { get; }
 
+        /// <summary>
+        /// Manufacturer identifier. For this message, this must be BepMarine2
+        /// </summary>
+        public ManufacturerCode Manufacturer
+        {
+            get;
+        }
+
+        /// <summary>
+        /// Industry identifier. For this message, this must be Marine
+        /// </summary>
+        public IndustryCode Industry
+        {
+            get;
+        }
+
         private readonly byte _dipSwitch;
 
         /// <summary>
@@ -47,6 +63,8 @@ namespace Iot.Device.Nmea0183.Sentences
             SerialNumber = serialNumber;
             _dipSwitch = dipSwitch;
             Valid = true;
+            Manufacturer = ManufacturerCode.BepMarine2;
+            Industry = IndustryCode.Marine;
         }
 
         /// <summary>
@@ -74,6 +92,18 @@ namespace Iot.Device.Nmea0183.Sentences
 
             string data = ReadString(field);
 
+            if (ReadManufacturerAndIndustryFromHexString(data, 0, out ManufacturerCode manufacturerCode, out IndustryCode industryCode))
+            {
+                Manufacturer = manufacturerCode;
+                Industry = industryCode;
+            }
+
+            if (Manufacturer != ManufacturerCode.BepMarine2 && Industry != IndustryCode.Marine)
+            {
+                Valid = false;
+                return;
+            }
+
             if (ReadByteFromHexString(data, 14, out byte b))
             {
                 _dipSwitch = b;
@@ -90,7 +120,7 @@ namespace Iot.Device.Nmea0183.Sentences
         /// <inheritdoc/>
         public override string ToNmeaParameterList()
         {
-            string manufacturer = WriteManufacturerAndIndustryToHex(ManufacturerCode.BepMarine2, IndustryCode.Marine);
+            string manufacturer = WriteManufacturerAndIndustryToHex(Manufacturer, Industry);
             string instance = WriteByteToHex(_dipSwitch);
             // The serial number is a 20-bit value, but we need to format it as a 6-character hex string, then rearrange the bytes for the NMEA sentence.
             // for now, we don't need the last 4 bits, so it stays 0

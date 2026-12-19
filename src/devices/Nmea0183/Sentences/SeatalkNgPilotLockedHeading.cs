@@ -103,6 +103,12 @@ namespace Iot.Device.Nmea0183.Sentences
                 Industry = industry;
             }
 
+            if (Manufacturer != ManufacturerCode.Raymarine && Industry != IndustryCode.Marine)
+            {
+                Valid = false;
+                return;
+            }
+
             if (ReadByteFromHexString(data, 4, out byte sid))
             {
                 Sid = sid;

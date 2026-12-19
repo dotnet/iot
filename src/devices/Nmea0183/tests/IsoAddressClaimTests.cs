@@ -111,11 +111,12 @@ namespace Iot.Device.Nmea0183.Tests
                 arbitraryAddressCapable: true);
 
             claim.MessageSource = 0x10;
+            claim.DestinationAddress = 0xFF;
 
             string parameters = claim.ToNmeaParameterList();
 
             // Should contain PGN, timestamp, source, length, and NAME data
-            Assert.Contains("0EE00", parameters); // PGN
+            Assert.Contains("0EEFF", parameters); // PGN
             Assert.Contains("00000000", parameters); // Timestamp
             Assert.Contains("10", parameters); // Source
             Assert.Contains("08", parameters); // Length (8 bytes)
@@ -286,8 +287,10 @@ namespace Iot.Device.Nmea0183.Tests
                 deviceFunction: 130,
                 deviceClass: DeviceClass.InterIntranetworkDevice);
 
-            // Address claims should replace older instances (device announcing its presence)
-            Assert.True(claim.ReplacesOlderInstance);
+            // Address claims should not replace, because the devices typically remember their
+            // last claim and don't change it all the time. Setting this to false would probably replace
+            // the claim of another device.
+            Assert.False(claim.ReplacesOlderInstance);
         }
 
         [Theory]

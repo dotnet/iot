@@ -160,10 +160,8 @@ namespace Iot.Device.Nmea0183
                         int command = gf.Parameters[4].Value.GetValueOrDefault();
                         if (prop == 108 && command == 38)
                         {
-                            SeatalkNgPilotConfigurationValue value = new SeatalkNgPilotConfigurationValue()
+                            SeatalkNgPilotConfigurationValue value = new SeatalkNgPilotConfigurationValue(false, gf.MessageSource)
                             {
-                                Command = 38,
-                                ProprietaryId = 108,
                                 DateTime = DateTimeOffset.UtcNow,
                                 Value = false,
                             };
