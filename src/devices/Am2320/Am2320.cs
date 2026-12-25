@@ -180,8 +180,9 @@ namespace Iot.Device.Am2320
 
         private Temperature GetTemperature()
         {
-            short temp = BinaryPrimitives.ReadInt16BigEndian((new Span<byte>(_readBuff)).Slice(4));
-            return Temperature.FromDegreesCelsius(temp / 10.0);
+            // The highest bit is the sign, the other 15 bits are the absolute value
+            double temp = (BinaryPrimitives.ReadUInt16BigEndian((new Span<byte>(_readBuff)).Slice(4)) & 0x7FFF) / 10.0;
+            return Temperature.FromDegreesCelsius((_readBuff[4] & 0x80) == 0 ? temp : -temp);
         }
 
         private RelativeHumidity GetHumidity()
