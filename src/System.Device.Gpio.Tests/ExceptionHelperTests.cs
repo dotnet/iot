@@ -18,6 +18,8 @@ public class ExceptionHelperTests
 
         var exception = Assert.IsType<PlatformNotSupportedException>(factory.Invoke(null, new[] { resource }));
         Assert.Contains("Install libgpiod", exception.Message);
+        Assert.Contains("'libgpiod2' with LibGpiodDriver on Bullseye or Bookworm", exception.Message);
+        Assert.Contains("'libgpiod3' with LibGpiodV2Driver on Trixie", exception.Message);
         Assert.Contains("https://github.com/dotnet/iot/blob/main/Documentation/gpio-linux-libgpiod.md", exception.Message);
     }
 }
