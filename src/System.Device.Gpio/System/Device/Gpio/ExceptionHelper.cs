@@ -90,7 +90,7 @@ internal static class ExceptionHelper
             ExceptionResource.EventWaitError => $"Error while waiting for event{errorDisplay}, pin: {pin}",
             ExceptionResource.EventReadError => $"Error while reading pin event result{errorDisplay}",
             ExceptionResource.NotListeningForEventError => $"Attempted to remove a callback for a pin that is not listening for events.",
-            ExceptionResource.LibGpiodNotInstalled => $"Libgpiod driver not installed. More information on: https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git/about/",
+            ExceptionResource.LibGpiodNotInstalled => "Libgpiod native library not found. Install libgpiod (for example, 'libgpiod2' or 'libgpiod3' on Debian/Ubuntu) and ensure the selected driver version matches the installed library. More information: https://github.com/dotnet/iot/blob/main/Documentation/gpio-linux-libgpiod.md",
             ExceptionResource.LibGpiodLineEventDescriptorUnavailable => $"Pin event detection on a 32-bit process requires a libgpiod build that exports gpiod_line_event_get_fd. More information on: https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git/about/",
             _ => throw new Exception($"The ExceptionResource enum value: {resource} is not part of the switch. Add the appropriate case and exception message."),
         };
