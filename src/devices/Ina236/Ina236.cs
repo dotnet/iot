@@ -272,7 +272,7 @@ namespace Iot.Device.Adc
         [Telemetry("ShuntVoltage")]
         public ElectricPotential ReadShuntVoltage()
         {
-            return ReadRegisterUnsigned(Ina236Register.ShuntVoltage) * _voltageLsb;
+            return ReadRegisterSigned(Ina236Register.ShuntVoltage) * _voltageLsb;
         }
 
         /// <summary>
