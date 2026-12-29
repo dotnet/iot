@@ -9,6 +9,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scd4x.Samples", "samples\Sc
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{B14195D9-602C-4057-A32B-1ECE385BDC34}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scd4x.Tests", "tests\Scd4x.Tests.csproj", "{DE640E08-1BB6-4E0D-8D37-9FAEF061FF83}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -23,12 +27,17 @@ Global
 		{7F05F2F1-F8D2-4ED8-8895-7F5A2A146647}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7F05F2F1-F8D2-4ED8-8895-7F5A2A146647}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7F05F2F1-F8D2-4ED8-8895-7F5A2A146647}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DE640E08-1BB6-4E0D-8D37-9FAEF061FF83}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DE640E08-1BB6-4E0D-8D37-9FAEF061FF83}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DE640E08-1BB6-4E0D-8D37-9FAEF061FF83}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DE640E08-1BB6-4E0D-8D37-9FAEF061FF83}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{7F05F2F1-F8D2-4ED8-8895-7F5A2A146647} = {B14195D9-602C-4057-A32B-1ECE385BDC34}
+		{DE640E08-1BB6-4E0D-8D37-9FAEF061FF83} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A6935864-7401-42B8-AE98-AD542C55CADE}
