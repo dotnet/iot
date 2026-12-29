@@ -16,6 +16,8 @@ namespace Iot.Device.Adc.Tests
 {
     public sealed class Ina236Tests : IDisposable
     {
+        private const byte ShuntVoltageRegister = 1;
+
         private Ina236 _ina236;
         private SimulatedIna236 _simulatedIna236;
 
@@ -40,6 +42,21 @@ namespace Iot.Device.Adc.Tests
         {
             int calibrationValue = _simulatedIna236.RegisterMap[5].ReadRegister();
             Assert.Equal(1280, calibrationValue);
+        }
+
+        [Theory]
+        [InlineData(0x0000, 0.0)]
+        [InlineData(0x7FFF, 81.9175)]
+        [InlineData(0x8000, -81.92)]
+        [InlineData(0x8300, -80.0)] // Datasheet example
+        [InlineData(0xFFFF, -0.0025)]
+        public void ReadShuntVoltageIsSigned(int registerValue, double expectedMillivolts)
+        {
+            _simulatedIna236.RegisterMap[ShuntVoltageRegister].WriteRegister(registerValue);
+
+            ElectricPotential voltage = _ina236.ReadShuntVoltage();
+
+            Assert.Equal(expectedMillivolts, voltage.Millivolts, 6);
         }
 
         [Fact]
