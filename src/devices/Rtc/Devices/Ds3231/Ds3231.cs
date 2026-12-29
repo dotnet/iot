@@ -100,7 +100,7 @@ namespace Iot.Device.Rtc
             _i2cDevice.Read(data);
 
             // datasheet Temperature part
-            return data[0] + (data[1] >> 6) * 0.25;
+            return unchecked((sbyte)data[0]) + (data[1] >> 6) * 0.25;
         }
 
         /// <summary>
