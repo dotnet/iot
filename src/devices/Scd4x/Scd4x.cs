@@ -20,6 +20,11 @@ namespace Iot.Device.Scd4x
     {
         private const int MeasurementPeriodMs = 5000;
 
+        // Range of the ambient pressure that the sensor accepts, see section 3.7.5 and Table 17 of the datasheet:
+        // https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf#page=12
+        private const double MinAmbientPressureHectopascals = 700.0;
+        private const double MaxAmbientPressureHectopascals = 1200.0;
+
         /// <summary>
         /// The default I²C address of this device.
         /// </summary>
@@ -151,7 +156,7 @@ namespace Iot.Device.Scd4x
             Span<byte> buffer = stackalloc byte[5];
 
             BinaryPrimitives.WriteUInt16BigEndian(buffer, 0xE000);
-            ushort pressureHectopascals = (ushort)Math.Round(Math.Clamp(pressure.Hectopascals, 700.0, 1200.0), MidpointRounding.AwayFromZero);
+            ushort pressureHectopascals = (ushort)Math.Round(Math.Clamp(pressure.Hectopascals, MinAmbientPressureHectopascals, MaxAmbientPressureHectopascals), MidpointRounding.AwayFromZero);
             Sensirion.WriteUInt16BigEndianAndCRC8(buffer.Slice(2), pressureHectopascals);
 
             _device.Write(buffer);
