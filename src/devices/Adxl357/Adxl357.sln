@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Adxl357.Samples", "samples\
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Adxl357", "Adxl357.csproj", "{893CC0B5-6799-4867-AFC3-13118ED1E708}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Adxl357.Tests", "tests\Adxl357.Tests.csproj", "{B90792DB-0519-45C9-867F-36086A594975}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -43,6 +45,18 @@ Global
 		{893CC0B5-6799-4867-AFC3-13118ED1E708}.Release|x64.Build.0 = Release|Any CPU
 		{893CC0B5-6799-4867-AFC3-13118ED1E708}.Release|x86.ActiveCfg = Release|Any CPU
 		{893CC0B5-6799-4867-AFC3-13118ED1E708}.Release|x86.Build.0 = Release|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Debug|x64.Build.0 = Debug|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Debug|x86.Build.0 = Debug|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Release|x64.ActiveCfg = Release|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Release|x64.Build.0 = Release|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Release|x86.ActiveCfg = Release|Any CPU
+		{B90792DB-0519-45C9-867F-36086A594975}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
