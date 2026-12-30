@@ -112,12 +112,8 @@ namespace Iot.Device.Max31856
         private Temperature ReadTemperature(out byte[] spiOutputData)
         {
             spiOutputData = WriteRead(Register.READ_CR0, 16);
-            double tempRaw = (((spiOutputData[13] & 0x7F) << 16) + (spiOutputData[14] << 8) + (spiOutputData[15]));
+            double tempRaw = (((sbyte)spiOutputData[13] << 16) + (spiOutputData[14] << 8) + (spiOutputData[15]));
             double temperature = tempRaw / 4096; // temperature in degrees C
-            if ((spiOutputData[13] & 0x80) == 0x80) // checks if the temp is negative
-            {
-                temperature = -temperature;
-            }
 
             var temperatureOut = Temperature.FromDegreesCelsius(temperature); // Converts temperature to type Temperature struct and establishes it as Degrees C for its initial units
 
@@ -134,13 +130,7 @@ namespace Iot.Device.Max31856
         private double ConvertspiOutputDataTempColdJunction(byte[] spiOutputData)
         {
             Span<byte> reading = new Span<byte>(spiOutputData, 11, 2);
-            reading[0] = (byte)(spiOutputData[11] & 0x7F);
             short tempRaw = BinaryPrimitives.ReadInt16BigEndian(reading);
-            if ((spiOutputData[11] & 0x80) == 0x80) // checks if the temp is negative
-            {
-                return -tempRaw / 256.0;
-            }
-
             return tempRaw / 256.0;
         }
 
