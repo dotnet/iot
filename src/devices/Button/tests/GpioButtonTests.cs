@@ -4,6 +4,7 @@
 using System;
 using System.Device.Gpio;
 using System.Device.Gpio.Tests;
+using System.Reflection;
 
 using Moq;
 using Xunit;
@@ -30,12 +31,129 @@ namespace Iot.Device.Button.Tests
 
             _driver.Verify(x => x.OpenPinEx(ButtonPin), Times.Once);
             _driver.Verify(x => x.SetPinModeEx(ButtonPin, PinMode.InputPullUp), Times.Once);
-            _driver.Verify(x => x.AddCallbackForPinValueChangedEventEx(ButtonPin, PinEventTypes.Falling | PinEventTypes.Rising, It.IsAny<PinChangeEventHandler>()), Times.Once);
 
             button.Dispose();
 
-            _driver.Verify(x => x.RemoveCallbackForPinValueChangedEventEx(ButtonPin, It.IsAny<PinChangeEventHandler>()), Times.Once);
+            VerifySubscriptions(Times.Never());
+            _driver.Verify(x => x.RemoveCallbackForPinValueChangedEventEx(ButtonPin, It.IsAny<PinChangeEventHandler>()), Times.Never);
             _driver.Verify(x => x.ClosePinEx(ButtonPin), Times.Once);
+        }
+
+        [Theory]
+        [InlineData(nameof(GpioButton.ButtonDown))]
+        [InlineData(nameof(GpioButton.ButtonUp))]
+        [InlineData(nameof(GpioButton.Press))]
+        [InlineData(nameof(GpioButton.DoublePress))]
+        [InlineData(nameof(GpioButton.Holding))]
+        public void If_First_Handler_Is_Added_Pin_Is_Subscribed_Once_Until_Dispose(string eventName)
+        {
+            EventHandler<EventArgs> handler = (sender, e) => { };
+            EventHandler<ButtonHoldingEventArgs> holdingHandler = (sender, e) => { };
+            EventInfo buttonEvent = typeof(GpioButton).GetEvent(eventName)!;
+            Delegate eventHandler = eventName == nameof(GpioButton.Holding) ? holdingHandler : handler;
+
+            GpioButton button = CreateButton(PinValue.High);
+            VerifySubscriptions(Times.Never());
+
+            buttonEvent.AddEventHandler(button, eventHandler);
+            VerifySubscriptions(Times.Once());
+
+            buttonEvent.AddEventHandler(button, eventHandler);
+            buttonEvent.RemoveEventHandler(button, eventHandler);
+            buttonEvent.RemoveEventHandler(button, eventHandler);
+            buttonEvent.AddEventHandler(button, eventHandler);
+            VerifySubscriptions(Times.Once());
+            _driver.Verify(x => x.RemoveCallbackForPinValueChangedEventEx(ButtonPin, It.IsAny<PinChangeEventHandler>()), Times.Never);
+
+            button.Dispose();
+            _driver.Verify(x => x.RemoveCallbackForPinValueChangedEventEx(ButtonPin, It.IsAny<PinChangeEventHandler>()), Times.Once);
+        }
+
+        [Fact]
+        public void If_Pin_Changes_Before_First_Handler_Is_Added_Press_Is_Not_Raised()
+        {
+            PinChangeEventHandler? subscription = null;
+            _driver.Setup(x => x.AddCallbackForPinValueChangedEventEx(ButtonPin, It.IsAny<PinEventTypes>(), It.IsAny<PinChangeEventHandler>()))
+                .Callback((int pin, PinEventTypes eventTypes, PinChangeEventHandler callback) => subscription = callback);
+            int presses = 0;
+
+            using GpioButton button = CreateButton(PinValue.High);
+
+            // The pin changes here, but a driver reports it from its own thread, which can be after the handler is added.
+            PinChangeEventHandler? subscriptionAtPinChange = subscription;
+            button.Press += (sender, e) => presses++;
+            subscriptionAtPinChange?.Invoke(this, new PinValueChangedEventArgs(PinEventTypes.Falling, ButtonPin));
+            subscriptionAtPinChange?.Invoke(this, new PinValueChangedEventArgs(PinEventTypes.Rising, ButtonPin));
+            Assert.Equal(0, presses);
+
+            ChangePin(PinValue.Low);
+            ChangePin(PinValue.High);
+            Assert.Equal(1, presses);
+        }
+
+        [Fact]
+        public void If_Pin_Changes_Before_First_Handler_Is_Added_Next_Press_Is_Not_A_DoublePress()
+        {
+            int doublePresses = 0;
+
+            using GpioButton button = CreateButton(PinValue.High);
+            button.IsDoublePressEnabled = true;
+            ChangePin(PinValue.Low);
+            ChangePin(PinValue.High);
+            button.DoublePress += (sender, e) => doublePresses++;
+
+            ChangePin(PinValue.Low);
+            ChangePin(PinValue.High);
+            Assert.Equal(0, doublePresses);
+
+            ChangePin(PinValue.Low);
+            ChangePin(PinValue.High);
+            Assert.Equal(1, doublePresses);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void If_No_Handler_Is_Added_IsPressed_Follows_Pin_Level(bool isPullUp)
+        {
+            PinValue released = isPullUp ? PinValue.High : PinValue.Low;
+            using GpioButton button = CreateButton(released, isPullUp);
+
+            ChangePin(!released);
+            Assert.True(button.IsPressed);
+
+            ChangePin(released);
+            Assert.False(button.IsPressed);
+        }
+
+        [Fact]
+        public void If_Button_Is_Held_When_First_Handler_Is_Added_IsPressed_Is_Kept_Until_Release()
+        {
+            int buttonDowns = 0;
+            int buttonUps = 0;
+
+            using GpioButton button = CreateButton(PinValue.High);
+            ChangePin(PinValue.Low);
+            button.ButtonDown += (sender, e) => buttonDowns++;
+            button.ButtonUp += (sender, e) => buttonUps++;
+            Assert.True(button.IsPressed);
+
+            ChangePin(PinValue.High);
+            Assert.False(button.IsPressed);
+            Assert.Equal(0, buttonDowns);
+            Assert.Equal(1, buttonUps);
+        }
+
+        [Fact]
+        public void If_Button_Is_Disposed_Adding_A_Handler_Does_Not_Subscribe_To_Pin()
+        {
+            GpioButton button = CreateButton(PinValue.High);
+            button.Dispose();
+
+            button.Press += (sender, e) => { };
+
+            VerifySubscriptions(Times.Never());
+            Assert.False(button.IsPressed);
         }
 
         [Theory]
@@ -74,6 +192,17 @@ namespace Iot.Device.Button.Tests
             Assert.True(buttonUp);
             Assert.True(pressed);
             Assert.False(button.IsPressed);
+        }
+
+        private void VerifySubscriptions(Times times)
+        {
+            _driver.Verify(x => x.AddCallbackForPinValueChangedEventEx(ButtonPin, PinEventTypes.Falling | PinEventTypes.Rising, It.IsAny<PinChangeEventHandler>()), times);
+        }
+
+        private void ChangePin(PinValue level)
+        {
+            _driver.Setup(x => x.ReadEx(ButtonPin)).Returns(level);
+            _driver.Object.FireEventHandler(ButtonPin, level == PinValue.Low ? PinEventTypes.Falling : PinEventTypes.Rising);
         }
 
         private GpioButton CreateButton(PinValue levelAtStartup, bool isPullUp = true, bool hasExternalResistor = false, TimeSpan debounceTime = default)
