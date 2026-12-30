@@ -7,6 +7,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Mcp960x", "Mcp960x.csproj",
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Mcp960x.Samples", "Samples\Mcp960x.Samples.csproj", "{69BD7210-6E14-4BD9-AAC5-6AB159A8B6BD}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Mcp960x.Tests", "tests\Mcp960x.Tests.csproj", "{994F2A1D-2A27-578F-A174-EFFB3198BD84}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{69BD7210-6E14-4BD9-AAC5-6AB159A8B6BD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{69BD7210-6E14-4BD9-AAC5-6AB159A8B6BD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{69BD7210-6E14-4BD9-AAC5-6AB159A8B6BD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{994F2A1D-2A27-578F-A174-EFFB3198BD84}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{994F2A1D-2A27-578F-A174-EFFB3198BD84}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{994F2A1D-2A27-578F-A174-EFFB3198BD84}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{994F2A1D-2A27-578F-A174-EFFB3198BD84}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

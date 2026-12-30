@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
+using System.Buffers.Binary;
 using System.Device.I2c;
 using UnitsNet;
 
@@ -32,7 +33,7 @@ namespace Iot.Device.Mcp960x
             Span<byte> data = stackalloc byte[2] { 0, 0 };
             ReadBytes(Register.READ_TH, data);
 
-            return CalcTemperaturFromRegisterData(data, 0x7F);
+            return CalcTemperaturFromRegisterData(data);
         }
 
         /// <summary>
@@ -46,7 +47,7 @@ namespace Iot.Device.Mcp960x
             Span<byte> data = stackalloc byte[2] { 0, 0 };
             ReadBytes(Register.READ_TDELTA, data);
 
-            return CalcTemperaturFromRegisterData(data, 0x7F);
+            return CalcTemperaturFromRegisterData(data);
         }
 
         /// <summary>
@@ -60,7 +61,7 @@ namespace Iot.Device.Mcp960x
             Span<byte> data = stackalloc byte[2] { 0, 0 };
             ReadBytes(Register.READ_TC, data);
 
-            return CalcTemperaturFromRegisterData(data, 0x0F);
+            return CalcTemperaturFromRegisterData(data);
         }
 
         /// <summary>
@@ -200,32 +201,22 @@ namespace Iot.Device.Mcp960x
         /// Returns the temperture in Celsius
         /// </summary>
         /// <param name="data">byte array of size 2, where UpperByte=data[0] and LowerByte=data[1].</param>
-        /// <param name="valueBitPattern">Bit pattern to filter out the sign bits in the UpperByte.</param>
         /// <remarks>
         /// Temperature &gt;= 0°C
         ///    Temp = (UpperByte x 16 + LowerByte/16)
         /// Temperature &lt;  0°C
         ///    Temp = (UpperByte x 16 + LowerByte/16) – 4096
         ///
-        /// In case of reading register TH, TDELTA the UpperByte Bit 7 is used as sign bit -> valueBitPattern = 0x7F.
-        /// In case of reading register TC the UpperByte Bit 7-4 is used as sign bit -> valueBitPattern = 0x0F.
-        ///
-        /// So Bit 7 of UpperByte can always be used to determin the sign of the value.
+        /// The registers TH, TDELTA and TC hold this value in two's complement format, in steps of 0.0625°C.
         /// </remarks>
-        private Temperature CalcTemperaturFromRegisterData(Span<byte> data, byte valueBitPattern)
+        private Temperature CalcTemperaturFromRegisterData(Span<byte> data)
         {
             if (data.Length != 2)
             {
                 throw new IndexOutOfRangeException();
             }
 
-            var rawValue = ((data[0] & valueBitPattern) * 16) + (data[1] * 0.0625);
-
-            // checks if the temp is negative
-            if ((data[0] & 0x80) == 0x80)
-            {
-                rawValue -= 4096;
-            }
+            var rawValue = BinaryPrimitives.ReadInt16BigEndian(data) * 0.0625;
 
             // converts raw temperature value to struct Temperature as Degrees C
             var temperatureOut = Temperature.FromDegreesCelsius(rawValue);
