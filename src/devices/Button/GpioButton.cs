@@ -18,6 +18,7 @@ namespace Iot.Device.Button
     public class GpioButton : ButtonBase
     {
         private readonly object _subscriptionLock = new object();
+        private readonly object _stateLock = new object();
 
         private GpioController _gpioController;
         private PinMode _gpioPinMode;
@@ -27,6 +28,7 @@ namespace Iot.Device.Button
         private bool _shouldDispose;
 
         private volatile bool _subscribed = false;
+        private volatile bool _stateKnown = false;
         private bool _disposed = false;
 
         /// <summary>
@@ -112,25 +114,37 @@ namespace Iot.Device.Button
         {
             lock (_subscriptionLock)
             {
-                if (_subscribed || _disposed)
+                if ((_subscribed && _stateKnown) || _disposed)
                 {
                     return;
                 }
 
-                _gpioController.RegisterCallbackForPinValueChangedEvent(
-                    _buttonPin,
-                    PinEventTypes.Falling | PinEventTypes.Rising,
-                    PinStateChanged);
+                if (!_subscribed)
+                {
+                    _gpioController.RegisterCallbackForPinValueChangedEvent(
+                        _buttonPin,
+                        PinEventTypes.Falling | PinEventTypes.Rising,
+                        PinStateChanged);
+                    _subscribed = true;
+                }
 
                 // A button already held down produces no edge, so take the initial state from the pin level.
                 // This only sets the state; no events are raised.
-                IsPressed = IsPinAtPressedLevel();
-                _subscribed = true;
+                bool isPressed = IsPinAtPressedLevel();
+                lock (_stateLock)
+                {
+                    // An edge that was reported in the meantime has already set the state.
+                    if (!_stateKnown)
+                    {
+                        IsPressed = isPressed;
+                        _stateKnown = true;
+                    }
+                }
             }
         }
 
         /// <inheritdoc/>
-        private protected override bool GetIsPressed() => _subscribed || _disposed ? base.GetIsPressed() : IsPinAtPressedLevel();
+        private protected override bool GetIsPressed() => _stateKnown || _disposed ? base.GetIsPressed() : IsPinAtPressedLevel();
 
         private bool IsPinAtPressedLevel()
         {
@@ -145,6 +159,11 @@ namespace Iot.Device.Button
         /// <param name="pinValueChangedEventArgs">The pin argument changes.</param>
         private void PinStateChanged(object sender, PinValueChangedEventArgs pinValueChangedEventArgs)
         {
+            lock (_stateLock)
+            {
+                _stateKnown = true;
+            }
+
             switch (pinValueChangedEventArgs.ChangeType)
             {
                 case PinEventTypes.Falling:

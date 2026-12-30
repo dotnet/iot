@@ -4,6 +4,7 @@
 using System;
 using System.Device.Gpio;
 using System.Device.Gpio.Tests;
+using System.IO;
 using System.Reflection;
 
 using Moq;
@@ -154,6 +155,69 @@ namespace Iot.Device.Button.Tests
 
             VerifySubscriptions(Times.Never());
             Assert.False(button.IsPressed);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(100)]
+        public void If_Button_Is_Released_While_Initial_State_Is_Read_IsPressed_Is_False(int debounceMilliseconds)
+        {
+            using GpioButton button = CreateButton(PinValue.Low, debounceTime: TimeSpan.FromMilliseconds(debounceMilliseconds));
+            _driver.Setup(x => x.ReadEx(ButtonPin)).Returns(() =>
+            {
+                ChangePin(PinValue.High);
+                return PinValue.Low;
+            });
+
+            button.Press += (sender, e) => { };
+
+            Assert.False(button.IsPressed);
+        }
+
+        [Fact]
+        public void If_Button_Is_Released_During_Subscription_Release_Is_Debounced()
+        {
+            int buttonDowns = 0;
+
+            using GpioButton button = new(ButtonPin, TimeSpan.FromHours(3), TimeSpan.FromHours(1), gpio: new GpioController(_driver.Object), debounceTime: TimeSpan.FromHours(1));
+            _driver.Setup(x => x.AddCallbackForPinValueChangedEventEx(ButtonPin, It.IsAny<PinEventTypes>(), It.IsAny<PinChangeEventHandler>()))
+                .Callback(() =>
+                {
+                    ChangePin(PinValue.Low);
+                    ChangePin(PinValue.High);
+                });
+
+            button.ButtonDown += (sender, e) => buttonDowns++;
+
+            // The release started the debounce time, so this press is ignored.
+            ChangePin(PinValue.Low);
+            Assert.Equal(0, buttonDowns);
+        }
+
+        [Fact]
+        public void If_Initial_Read_Fails_Next_Handler_Reads_Again_Without_Second_Subscription()
+        {
+            using GpioButton button = CreateButton(PinValue.Low);
+            _driver.Setup(x => x.ReadEx(ButtonPin)).Throws<IOException>();
+            Assert.Throws<IOException>(() => button.Press += (sender, e) => { });
+
+            _driver.Setup(x => x.ReadEx(ButtonPin)).Returns(PinValue.Low);
+            button.Press += (sender, e) => { };
+
+            Assert.True(button.IsPressed);
+            VerifySubscriptions(Times.Once());
+        }
+
+        [Fact]
+        public void If_Initial_Read_Fails_Dispose_Removes_Subscription()
+        {
+            GpioButton button = CreateButton(PinValue.Low);
+            _driver.Setup(x => x.ReadEx(ButtonPin)).Throws<IOException>();
+            Assert.Throws<IOException>(() => button.Press += (sender, e) => { });
+
+            button.Dispose();
+
+            _driver.Verify(x => x.RemoveCallbackForPinValueChangedEventEx(ButtonPin, It.IsAny<PinChangeEventHandler>()), Times.Once);
         }
 
         [Theory]
