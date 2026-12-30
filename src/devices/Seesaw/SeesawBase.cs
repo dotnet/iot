@@ -44,7 +44,7 @@ namespace Iot.Device.Seesaw
         /// Reads the temperature of the SeeSaw device.
         /// </summary>
         /// <returns>A float that represents the temperature in degrees celcius.</returns>
-        public float GetTemperature() => (1.0F / (1UL << 16)) * BinaryPrimitives.ReadUInt32BigEndian(Read(SeesawModule.Status, SeesawFunction.StatusTemp, 4, 1000));
+        public float GetTemperature() => (1.0F / (1UL << 16)) * BinaryPrimitives.ReadInt32BigEndian(Read(SeesawModule.Status, SeesawFunction.StatusTemp, 4, 1000));
 
         /// <summary>
         /// Tests to see if a module has been compiled into the SeeSaw firmware.
