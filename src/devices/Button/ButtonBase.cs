@@ -28,16 +28,39 @@ namespace Iot.Device.Button
 
         private long? _lastPressTimestamp;
         private ITimer? _holdingTimer;
+        private bool _isPressed;
+
+        private event EventHandler<EventArgs>? ButtonUpHandlers;
+        private event EventHandler<EventArgs>? ButtonDownHandlers;
+        private event EventHandler<EventArgs>? PressHandlers;
+        private event EventHandler<EventArgs>? DoublePressHandlers;
+        private event EventHandler<ButtonHoldingEventArgs>? HoldingHandlers;
 
         /// <summary>
         /// Delegate for button up event.
         /// </summary>
-        public event EventHandler<EventArgs>? ButtonUp;
+        public event EventHandler<EventArgs>? ButtonUp
+        {
+            add
+            {
+                OnHandlerAdding();
+                ButtonUpHandlers += value;
+            }
+            remove => ButtonUpHandlers -= value;
+        }
 
         /// <summary>
         /// Delegate for button down event.
         /// </summary>
-        public event EventHandler<EventArgs>? ButtonDown;
+        public event EventHandler<EventArgs>? ButtonDown
+        {
+            add
+            {
+                OnHandlerAdding();
+                ButtonDownHandlers += value;
+            }
+            remove => ButtonDownHandlers -= value;
+        }
 
         /// <summary>
         /// The button was pressed. Consistent with the behaviour of a mouse click,
@@ -45,17 +68,41 @@ namespace Iot.Device.Button
         /// raised if the button is held down for a time longer than the configured holding time (and <see cref="IsHoldingEnabled"/> is true).
         /// </summary>
         /// <remarks>Older versions raised the event even if the button was held.</remarks>
-        public event EventHandler<EventArgs>? Press;
+        public event EventHandler<EventArgs>? Press
+        {
+            add
+            {
+                OnHandlerAdding();
+                PressHandlers += value;
+            }
+            remove => PressHandlers -= value;
+        }
 
         /// <summary>
         /// Event for button double pressed event.
         /// </summary>
-        public event EventHandler<EventArgs>? DoublePress;
+        public event EventHandler<EventArgs>? DoublePress
+        {
+            add
+            {
+                OnHandlerAdding();
+                DoublePressHandlers += value;
+            }
+            remove => DoublePressHandlers -= value;
+        }
 
         /// <summary>
         /// Event for button holding event. <see cref="IsHoldingEnabled"/> must be set to true for this event to be raised.
         /// </summary>
-        public event EventHandler<ButtonHoldingEventArgs>? Holding;
+        public event EventHandler<ButtonHoldingEventArgs>? Holding
+        {
+            add
+            {
+                OnHandlerAdding();
+                HoldingHandlers += value;
+            }
+            remove => HoldingHandlers -= value;
+        }
 
         /// <summary>
         /// Define if holding event is enabled on this button. If so, the <see cref="Holding"/> event will be raised
@@ -72,7 +119,11 @@ namespace Iot.Device.Button
         /// <summary>
         /// Indicates if the button is currently pressed.
         /// </summary>
-        public bool IsPressed { get; set; } = false;
+        public bool IsPressed
+        {
+            get => GetIsPressed();
+            set => _isPressed = value;
+        }
 
         /// <summary>
         /// Initialization of the button with a default double press time and holding time.
@@ -116,6 +167,18 @@ namespace Iot.Device.Button
         }
 
         /// <summary>
+        /// Called before a handler is added to any of the events.
+        /// </summary>
+        private protected virtual void OnHandlerAdding()
+        {
+        }
+
+        /// <summary>
+        /// Gets the value of <see cref="IsPressed"/>.
+        /// </summary>
+        private protected virtual bool GetIsPressed() => _isPressed;
+
+        /// <summary>
         /// Handler for pressing the button.
         /// </summary>
         protected void HandleButtonPressed()
@@ -128,7 +191,7 @@ namespace Iot.Device.Button
 
             IsPressed = true;
 
-            ButtonDown?.Invoke(this, EventArgs.Empty);
+            ButtonDownHandlers?.Invoke(this, EventArgs.Empty);
 
             if (IsHoldingEnabled)
             {
@@ -152,16 +215,16 @@ namespace Iot.Device.Button
 
             IsPressed = false;
 
-            ButtonUp?.Invoke(this, EventArgs.Empty);
+            ButtonUpHandlers?.Invoke(this, EventArgs.Empty);
 
             if (IsHoldingEnabled && _holdingState == ButtonHoldingState.Started)
             {
                 _holdingState = ButtonHoldingState.Completed;
-                Holding?.Invoke(this, new ButtonHoldingEventArgs { HoldingState = ButtonHoldingState.Completed });
+                HoldingHandlers?.Invoke(this, new ButtonHoldingEventArgs { HoldingState = ButtonHoldingState.Completed });
             }
             else
             {
-                Press?.Invoke(this, EventArgs.Empty);
+                PressHandlers?.Invoke(this, EventArgs.Empty);
             }
 
             if (IsDoublePressEnabled)
@@ -175,7 +238,7 @@ namespace Iot.Device.Button
                 {
                     if (_timeProvider.GetElapsedTime(_lastPressTimestamp.Value, now) <= _doublePressTime)
                     {
-                        DoublePress?.Invoke(this, EventArgs.Empty);
+                        DoublePressHandlers?.Invoke(this, EventArgs.Empty);
                     }
 
                     _lastPressTimestamp = null;
@@ -192,7 +255,7 @@ namespace Iot.Device.Button
             _holdingTimer = null;
             _holdingState = ButtonHoldingState.Started;
 
-            Holding?.Invoke(this, new ButtonHoldingEventArgs { HoldingState = ButtonHoldingState.Started });
+            HoldingHandlers?.Invoke(this, new ButtonHoldingEventArgs { HoldingState = ButtonHoldingState.Started });
         }
 
         /// <summary>

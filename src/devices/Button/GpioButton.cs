@@ -11,11 +11,15 @@ namespace Iot.Device.Button
     /// Inherits from ButtonBase.
     /// </summary>
     /// <remarks>
-    /// <see cref="ButtonBase.IsPressed"/> is initialized from the pin level when the button is created,
-    /// so a button that is already held down is reported as pressed. No events are raised for this initial state.
+    /// The button starts to listen to the pin when the first event handler is added, so pin changes before that raise no events.
+    /// Until then <see cref="ButtonBase.IsPressed"/> reads the pin level. A button that is already held down at that moment
+    /// is reported as pressed, and no events are raised for this initial state.
     /// </remarks>
     public class GpioButton : ButtonBase
     {
+        private readonly object _subscriptionLock = new object();
+        private readonly object _stateLock = new object();
+
         private GpioController _gpioController;
         private PinMode _gpioPinMode;
         private PinMode _eventPinMode;
@@ -23,6 +27,8 @@ namespace Iot.Device.Button
         private int _buttonPin;
         private bool _shouldDispose;
 
+        private volatile bool _subscribed = false;
+        private volatile bool _stateKnown = false;
         private bool _disposed = false;
 
         /// <summary>
@@ -89,15 +95,6 @@ namespace Iot.Device.Button
             try
             {
                 _gpioController.OpenPin(_buttonPin, _gpioPinMode);
-                _gpioController.RegisterCallbackForPinValueChangedEvent(
-                    _buttonPin,
-                    PinEventTypes.Falling | PinEventTypes.Rising,
-                    PinStateChanged);
-
-                // A button already held down at startup produces no edge, so take the initial state from the pin level.
-                // This only sets the state; no events are raised.
-                PinValue initialValue = _gpioController.Read(_buttonPin);
-                IsPressed = _eventPinMode == PinMode.InputPullUp ? initialValue == PinValue.Low : initialValue == PinValue.High;
             }
             catch (Exception)
             {
@@ -111,12 +108,62 @@ namespace Iot.Device.Button
         }
 
         /// <summary>
+        /// Subscribes to the pin when the first event handler is added. The subscription is removed in <see cref="Dispose(bool)"/>.
+        /// </summary>
+        private protected override void OnHandlerAdding()
+        {
+            lock (_subscriptionLock)
+            {
+                if ((_subscribed && _stateKnown) || _disposed)
+                {
+                    return;
+                }
+
+                if (!_subscribed)
+                {
+                    _gpioController.RegisterCallbackForPinValueChangedEvent(
+                        _buttonPin,
+                        PinEventTypes.Falling | PinEventTypes.Rising,
+                        PinStateChanged);
+                    _subscribed = true;
+                }
+
+                // A button already held down produces no edge, so take the initial state from the pin level.
+                // This only sets the state; no events are raised.
+                bool isPressed = IsPinAtPressedLevel();
+                lock (_stateLock)
+                {
+                    // An edge that was reported in the meantime has already set the state.
+                    if (!_stateKnown)
+                    {
+                        IsPressed = isPressed;
+                        _stateKnown = true;
+                    }
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        private protected override bool GetIsPressed() => _stateKnown || _disposed ? base.GetIsPressed() : IsPinAtPressedLevel();
+
+        private bool IsPinAtPressedLevel()
+        {
+            PinValue value = _gpioController.Read(_buttonPin);
+            return _eventPinMode == PinMode.InputPullUp ? value == PinValue.Low : value == PinValue.High;
+        }
+
+        /// <summary>
         /// Handles changes in GPIO pin, based on whether the system is pullup or pulldown.
         /// </summary>
         /// <param name="sender">The sender object.</param>
         /// <param name="pinValueChangedEventArgs">The pin argument changes.</param>
         private void PinStateChanged(object sender, PinValueChangedEventArgs pinValueChangedEventArgs)
         {
+            lock (_stateLock)
+            {
+                _stateKnown = true;
+            }
+
             switch (pinValueChangedEventArgs.ChangeType)
             {
                 case PinEventTypes.Falling:
@@ -157,7 +204,11 @@ namespace Iot.Device.Button
 
             if (disposing)
             {
-                _gpioController.UnregisterCallbackForPinValueChangedEvent(_buttonPin, PinStateChanged);
+                if (_subscribed)
+                {
+                    _gpioController.UnregisterCallbackForPinValueChangedEvent(_buttonPin, PinStateChanged);
+                }
+
                 if (_shouldDispose)
                 {
                     _gpioController?.Dispose();
