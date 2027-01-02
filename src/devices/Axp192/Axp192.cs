@@ -298,11 +298,14 @@ namespace Iot.Device.Axp192
         /// <returns>The power consumption.</returns>
         public Power GetBatteryInstantaneousPower()
         {
+            // AXP192 datasheet, registers 70H to 72H: Pbat = register value * voltage LSB * current LSB / 1000, in mW
+            const decimal VoltageLsbMillivolts = 1.1m;
+            const decimal CurrentLsbMilliamperes = 0.5m;
             uint power = 0;
             Span<byte> buf = stackalloc byte[3];
             I2cRead(Register.BatteryInstantaneousPower1, buf);
-            power = (ushort)((buf[0] << 16) | (buf[1] << 8) | buf[2]);
-            return new Power(power, PowerUnit.Milliwatt);
+            power = (uint)((buf[0] << 16) | (buf[1] << 8) | buf[2]);
+            return new Power(power * VoltageLsbMillivolts * CurrentLsbMilliamperes / 1000, PowerUnit.Milliwatt);
         }
 
         /// <summary>
@@ -983,7 +986,7 @@ namespace Iot.Device.Axp192
             Span<byte> buffer = stackalloc byte[4];
             _i2c.WriteByte((byte)command);
             _i2c.Read(buffer);
-            return (uint)(buffer[0] << 24 | buffer[1] << 16 | buffer[2] << 8 | buffer[1]);
+            return (uint)(buffer[0] << 24 | buffer[1] << 16 | buffer[2] << 8 | buffer[3]);
         }
 
         /// <summary>

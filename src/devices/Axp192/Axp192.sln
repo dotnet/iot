@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Axp192", "Axp192.csproj", "
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Axp192.samples", "samples\Axp192.samples.csproj", "{A3130CD3-7FD8-4C0A-A0DA-1FD9CB493012}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Axp192.Tests", "tests\Axp192.Tests.csproj", "{53D6B4AF-DF50-439A-8443-3E64EB49B075}"
+EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Arduino", "..\Arduino\Arduino.csproj", "{D1A1F396-39D1-4A8F-AC59-33FC1DD7321A}"
 EndProject
 Global
@@ -29,6 +31,10 @@ Global
 		{D1A1F396-39D1-4A8F-AC59-33FC1DD7321A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D1A1F396-39D1-4A8F-AC59-33FC1DD7321A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D1A1F396-39D1-4A8F-AC59-33FC1DD7321A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{53D6B4AF-DF50-439A-8443-3E64EB49B075}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{53D6B4AF-DF50-439A-8443-3E64EB49B075}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{53D6B4AF-DF50-439A-8443-3E64EB49B075}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{53D6B4AF-DF50-439A-8443-3E64EB49B075}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
