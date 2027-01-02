@@ -146,7 +146,8 @@ namespace Iot.Device.Adxl357
         {
             int value = (firstByte << 12) | (secondByte << 4) | (thirdByte >> 4);
 
-            value = (value & 0x80000) == 0x80000 ? -value : value;
+            // The value is 20-bit two's complement (ADXL356/ADXL357 datasheet Rev. A, page 28)
+            value = (value & 0x80000) == 0x80000 ? value - 0x100000 : value;
 
             return value * _factory;
         }
